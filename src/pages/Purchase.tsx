@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { ArrowLeft, CheckCircle2, CreditCard, Package, Truck } from "lucide-react";
 import { Computer } from "@/types/computer";
 import { toast } from "sonner";
@@ -15,6 +16,8 @@ const Purchase = () => {
   const computer = location.state?.computer as Computer;
 
   const [showSummary, setShowSummary] = useState(false);
+  const [paymentPlan, setPaymentPlan] = useState<"one-time" | "6" | "12" | "24">("12");
+  
   const [personalDetails, setPersonalDetails] = useState({
     fullName: "John Anderson",
     email: "john.anderson@email.com",
@@ -51,10 +54,21 @@ const Purchase = () => {
     ? computer.price - (computer.price * computer.discount / 100)
     : computer.price;
 
-  const monthlyPayment = (finalPrice / 12).toFixed(2);
   const tax = (finalPrice * 0.08).toFixed(2);
   const shipping = 0;
   const total = (finalPrice + parseFloat(tax) + shipping).toFixed(2);
+  
+  // Calculate monthly payment based on selected plan
+  const getMonthlyPayment = () => {
+    if (paymentPlan === "one-time") return null;
+    const months = parseInt(paymentPlan);
+    return (parseFloat(total) / months).toFixed(2);
+  };
+
+  const getPlanLabel = () => {
+    if (paymentPlan === "one-time") return "One-time payment";
+    return `${paymentPlan} monthly payments at 0% APR`;
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -221,7 +235,50 @@ const Purchase = () => {
                       Payment Information
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="space-y-4">
+                  <CardContent className="space-y-6">
+                    {/* Payment Plan Selection */}
+                    <div>
+                      <Label className="mb-3 block">Select Payment Plan</Label>
+                      <RadioGroup value={paymentPlan} onValueChange={(value: any) => setPaymentPlan(value)}>
+                        <div className="space-y-3">
+                          <div className="flex items-center space-x-3 rounded-lg border border-border p-4 hover:bg-secondary/50 transition-colors">
+                            <RadioGroupItem value="one-time" id="one-time" />
+                            <Label htmlFor="one-time" className="flex-1 cursor-pointer">
+                              <div className="font-semibold">Pay in Full</div>
+                              <div className="text-sm text-muted-foreground">One-time payment of ${total}</div>
+                            </Label>
+                          </div>
+                          
+                          <div className="flex items-center space-x-3 rounded-lg border border-border p-4 hover:bg-secondary/50 transition-colors">
+                            <RadioGroupItem value="6" id="6-months" />
+                            <Label htmlFor="6-months" className="flex-1 cursor-pointer">
+                              <div className="font-semibold">6 Monthly Payments</div>
+                              <div className="text-sm text-muted-foreground">${(parseFloat(total) / 6).toFixed(2)}/month at 0% APR</div>
+                            </Label>
+                          </div>
+                          
+                          <div className="flex items-center space-x-3 rounded-lg border border-border p-4 hover:bg-secondary/50 transition-colors bg-primary/5">
+                            <RadioGroupItem value="12" id="12-months" />
+                            <Label htmlFor="12-months" className="flex-1 cursor-pointer">
+                              <div className="font-semibold">12 Monthly Payments</div>
+                              <div className="text-sm text-muted-foreground">${(parseFloat(total) / 12).toFixed(2)}/month at 0% APR</div>
+                              <div className="text-xs text-primary font-medium mt-1">Most Popular</div>
+                            </Label>
+                          </div>
+                          
+                          <div className="flex items-center space-x-3 rounded-lg border border-border p-4 hover:bg-secondary/50 transition-colors">
+                            <RadioGroupItem value="24" id="24-months" />
+                            <Label htmlFor="24-months" className="flex-1 cursor-pointer">
+                              <div className="font-semibold">24 Monthly Payments</div>
+                              <div className="text-sm text-muted-foreground">${(parseFloat(total) / 24).toFixed(2)}/month at 0% APR</div>
+                            </Label>
+                          </div>
+                        </div>
+                      </RadioGroup>
+                    </div>
+
+                    <Separator />
+                    
                     <div>
                       <Label htmlFor="cardNumber">Card Number</Label>
                       <Input
@@ -317,9 +374,18 @@ const Purchase = () => {
                     </div>
 
                     <div className="bg-primary/10 rounded-lg p-3">
-                      <p className="text-xs text-muted-foreground mb-1">BNPL Payment Plan</p>
-                      <p className="text-2xl font-bold">${monthlyPayment}/mo</p>
-                      <p className="text-xs text-muted-foreground">12 months at 0% APR</p>
+                      <p className="text-xs text-muted-foreground mb-1">Payment Plan</p>
+                      {paymentPlan === "one-time" ? (
+                        <>
+                          <p className="text-2xl font-bold">${total}</p>
+                          <p className="text-xs text-muted-foreground">One-time payment</p>
+                        </>
+                      ) : (
+                        <>
+                          <p className="text-2xl font-bold">${getMonthlyPayment()}/mo</p>
+                          <p className="text-xs text-muted-foreground">{getPlanLabel()}</p>
+                        </>
+                      )}
                     </div>
 
                     <Button type="submit" className="w-full" size="lg">
@@ -469,9 +535,18 @@ const Purchase = () => {
                     </div>
                     <Separator />
                     <div className="bg-primary/10 rounded-lg p-3">
-                      <p className="text-xs text-muted-foreground mb-1">BNPL Payment Plan</p>
-                      <p className="text-xl font-bold">${monthlyPayment} per month</p>
-                      <p className="text-xs text-muted-foreground">12 monthly payments at 0% APR</p>
+                      <p className="text-xs text-muted-foreground mb-1">Payment Plan</p>
+                      {paymentPlan === "one-time" ? (
+                        <>
+                          <p className="text-xl font-bold">${total}</p>
+                          <p className="text-xs text-muted-foreground">One-time payment</p>
+                        </>
+                      ) : (
+                        <>
+                          <p className="text-xl font-bold">${getMonthlyPayment()} per month</p>
+                          <p className="text-xs text-muted-foreground">{getPlanLabel()}</p>
+                        </>
+                      )}
                     </div>
                   </div>
                 </div>
