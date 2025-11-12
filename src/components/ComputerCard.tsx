@@ -1,7 +1,8 @@
 import { Computer } from "@/types/computer";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Cpu, HardDrive, Monitor, MemoryStick } from "lucide-react";
+import { Cpu, HardDrive, Monitor, MemoryStick, Star, Eye } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 interface ComputerCardProps {
   computer: Computer;
@@ -11,17 +12,22 @@ interface ComputerCardProps {
 }
 
 export const ComputerCard = ({ computer, isSelected, onSelect, onBuyNow }: ComputerCardProps) => {
-  const finalPrice = computer.discount 
+  const navigate = useNavigate();
+  const finalPrice = computer.discount
     ? computer.price - (computer.price * computer.discount / 100)
     : computer.price;
+
+  const handleViewDetails = () => {
+    navigate(`/product/${computer.id}`);
+  };
 
   return (
     <div className={`bg-card rounded-xl shadow-sm border transition-all hover:shadow-md ${
       isSelected ? 'ring-2 ring-primary' : ''
     }`}>
-      <div className="relative">
-        <img 
-          src={computer.image} 
+      <div className="relative cursor-pointer" onClick={handleViewDetails}>
+        <img
+          src={computer.image}
           alt={computer.name}
           className="w-full h-48 object-cover rounded-t-xl"
         />
@@ -30,12 +36,43 @@ export const ComputerCard = ({ computer, isSelected, onSelect, onBuyNow }: Compu
             {computer.discount}% OFF
           </Badge>
         )}
+        {computer.bestSeller && (
+          <Badge className="absolute top-3 left-3 bg-primary text-primary-foreground">
+            Best Seller
+          </Badge>
+        )}
+        <div className="absolute inset-0 bg-black/0 hover:bg-black/10 transition-colors rounded-t-xl flex items-center justify-center opacity-0 hover:opacity-100">
+          <Eye className="h-8 w-8 text-white" />
+        </div>
       </div>
-      
+
       <div className="p-5">
         <div className="mb-3">
           <p className="text-sm text-muted-foreground">{computer.brand}</p>
-          <h3 className="text-lg font-semibold">{computer.name}</h3>
+          <h3
+            className="text-lg font-semibold cursor-pointer hover:text-primary transition-colors"
+            onClick={handleViewDetails}
+          >
+            {computer.name}
+          </h3>
+          {/* Rating */}
+          <div className="flex items-center gap-2 mt-1">
+            <div className="flex">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <Star
+                  key={i}
+                  className={`h-3 w-3 ${
+                    i < Math.floor(computer.rating)
+                      ? "fill-yellow-400 text-yellow-400"
+                      : "text-gray-300"
+                  }`}
+                />
+              ))}
+            </div>
+            <span className="text-xs text-muted-foreground">
+              {computer.rating} ({computer.reviewCount})
+            </span>
+          </div>
         </div>
         
         <div className="space-y-2 mb-4 text-sm">
@@ -64,20 +101,30 @@ export const ComputerCard = ({ computer, isSelected, onSelect, onBuyNow }: Compu
           )}
         </div>
         
-        <div className="flex gap-2">
-          <Button 
-            variant={isSelected ? "default" : "outline"}
-            className="flex-1"
-            onClick={onSelect}
+        <div className="space-y-2">
+          <Button
+            variant="outline"
+            className="w-full"
+            onClick={handleViewDetails}
           >
-            {isSelected ? 'Selected' : 'Compare'}
+            <Eye className="h-4 w-4 mr-2" />
+            View Details
           </Button>
-          <Button 
-            className="flex-1"
-            onClick={onBuyNow}
-          >
-            Buy Now
-          </Button>
+          <div className="flex gap-2">
+            <Button
+              variant={isSelected ? "default" : "outline"}
+              className="flex-1"
+              onClick={onSelect}
+            >
+              {isSelected ? 'Selected' : 'Compare'}
+            </Button>
+            <Button
+              className="flex-1"
+              onClick={onBuyNow}
+            >
+              Buy Now
+            </Button>
+          </div>
         </div>
       </div>
     </div>
