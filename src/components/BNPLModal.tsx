@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,6 +14,7 @@ interface BNPLModalProps {
 }
 
 export const BNPLModal = ({ computer, isOpen, onClose }: BNPLModalProps) => {
+  const navigate = useNavigate();
   const [step, setStep] = useState<'form' | 'processing' | 'approved'>('form');
   const [formData, setFormData] = useState({
     fullName: '',
@@ -147,7 +149,14 @@ export const BNPLModal = ({ computer, isOpen, onClose }: BNPLModalProps) => {
             </div>
 
             <div className="space-y-2">
-              <Button className="w-full" size="lg">
+              <Button 
+                className="w-full" 
+                size="lg"
+                onClick={() => {
+                  handleClose();
+                  navigate("/purchase", { state: { computer } });
+                }}
+              >
                 Complete Purchase
               </Button>
               <Button variant="outline" className="w-full" onClick={handleClose}>
