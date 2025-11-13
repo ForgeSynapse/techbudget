@@ -22,8 +22,18 @@ export const Navbar = () => {
     // Listen for cart updates
     const handleCartUpdate = () => updateCartCount();
     window.addEventListener('cartUpdated', handleCartUpdate);
-    return () =>
+
+    // Listen for sign-in requests from other components
+    const handleSignInRequest = () => {
+      setAuthMode('sign-in');
+      setShowAuthModal(true);
+    };
+    window.addEventListener('openSignIn', handleSignInRequest);
+
+    return () => {
       window.removeEventListener('cartUpdated', handleCartUpdate);
+      window.removeEventListener('openSignIn', handleSignInRequest);
+    };
   }, []);
 
   const updateCartCount = () => {
@@ -90,7 +100,7 @@ export const Navbar = () => {
               <span className="hidden sm:inline">Cart</span>
               {cartCount > 0 && (
                 <Badge
-                  variant="destructive"
+                  variant="default"
                   className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center p-0 text-xs"
                 >
                   {cartCount}

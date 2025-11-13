@@ -30,6 +30,8 @@ export default {
         destructive: {
           DEFAULT: "hsl(var(--destructive))",
           foreground: "hsl(var(--destructive-foreground))",
+          50: "hsl(var(--destructive-50))",
+          100: "hsl(var(--destructive-100))",
         },
         muted: {
           DEFAULT: "hsl(var(--muted))",
@@ -42,10 +44,14 @@ export default {
         success: {
           DEFAULT: "hsl(var(--success))",
           foreground: "hsl(var(--success-foreground))",
+          50: "hsl(var(--success-50))",
+          100: "hsl(var(--success-100))",
         },
         warning: {
           DEFAULT: "hsl(var(--warning))",
           foreground: "hsl(var(--warning-foreground))",
+          50: "hsl(var(--warning-50))",
+          100: "hsl(var(--warning-100))",
         },
         popover: {
           DEFAULT: "hsl(var(--popover))",

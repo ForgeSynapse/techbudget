@@ -141,8 +141,8 @@ export const BNPLModal = ({
             </DialogHeader>
 
             <div className="mb-6 flex justify-center">
-              <div className="rounded-full bg-blue-100 p-4">
-                <AlertCircle className="h-16 w-16 text-blue-600" />
+              <div className="rounded-full bg-primary/10 p-4">
+                <AlertCircle className="h-16 w-16 text-primary" />
               </div>
             </div>
 
@@ -156,7 +156,8 @@ export const BNPLModal = ({
                 className="w-full"
                 onClick={() => {
                   handleClose();
-                  // The sign-in modal will be triggered by the navbar
+                  // Dispatch custom event to trigger sign-in modal in Navbar
+                  window.dispatchEvent(new CustomEvent('openSignIn'));
                 }}
               >
                 Sign In
@@ -189,22 +190,22 @@ export const BNPLModal = ({
             </div>
 
             {profile && (
-              <div className="mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+              <div className="mb-4 p-4 bg-secondary border border-border rounded-lg">
                 <div className="flex items-start gap-2">
-                  <TrendingUp className="h-5 w-5 text-blue-600 mt-0.5" />
+                  <TrendingUp className="h-5 w-5 text-primary mt-0.5" />
                   <div>
-                    <p className="text-sm font-semibold text-blue-900">
+                    <p className="text-sm font-semibold text-foreground">
                       Your Credit Profile
                     </p>
                     <div className="grid grid-cols-2 gap-2 mt-2 text-sm">
                       <div>
-                        <span className="text-blue-700">Score:</span>{' '}
+                        <span className="text-muted-foreground">Score:</span>{' '}
                         <span className="font-semibold">
                           {profile.creditProfile.creditScore}
                         </span>
                       </div>
                       <div>
-                        <span className="text-blue-700">
+                        <span className="text-muted-foreground">
                           Available:
                         </span>{' '}
                         <span className="font-semibold">
@@ -335,8 +336,8 @@ export const BNPLModal = ({
             {evaluationResult.approved ? (
               <div className="py-6">
                 <div className="mb-6 flex justify-center">
-                  <div className="rounded-full bg-green-100 p-4">
-                    <CheckCircle2 className="h-16 w-16 text-green-600" />
+                  <div className="rounded-full bg-success/10 p-4">
+                    <CheckCircle2 className="h-16 w-16 text-success" />
                   </div>
                 </div>
 
@@ -444,8 +445,8 @@ export const BNPLModal = ({
             ) : (
               <div className="py-6">
                 <div className="mb-6 flex justify-center">
-                  <div className="rounded-full bg-red-100 p-4">
-                    <XCircle className="h-16 w-16 text-red-600" />
+                  <div className="rounded-full bg-destructive/10 p-4">
+                    <XCircle className="h-16 w-16 text-destructive" />
                   </div>
                 </div>
 
@@ -460,11 +461,11 @@ export const BNPLModal = ({
                   time.
                 </p>
 
-                <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
-                  <h4 className="font-semibold mb-2 text-red-900">
+                <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-4 mb-6">
+                  <h4 className="font-semibold mb-2 text-destructive">
                     Reasons:
                   </h4>
-                  <ul className="list-disc pl-4 space-y-1 text-sm text-red-800">
+                  <ul className="list-disc pl-4 space-y-1 text-sm text-destructive/80">
                     {evaluationResult.denialReasons?.map(
                       (reason, i) => (
                         <li key={i}>{reason}</li>

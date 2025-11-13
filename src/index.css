@@ -8,7 +8,16 @@ All colors MUST be HSL.
 
 @layer base {
   :root {
-    --background: 210 40% 98%;
+    /* ============================================
+       PRIMARY COLOR: Trust Blue
+       ============================================ */
+    --primary: 213 94% 45%;
+    --primary-foreground: 0 0% 100%;
+
+    /* ============================================
+       NEUTRAL SCALE: Slate Gray
+       ============================================ */
+    --background: 0 0% 100%;
     --foreground: 215 25% 15%;
 
     --card: 0 0% 100%;
@@ -17,57 +26,60 @@ All colors MUST be HSL.
     --popover: 0 0% 100%;
     --popover-foreground: 215 25% 15%;
 
-    --primary: 210 100% 50%;
-    --primary-foreground: 0 0% 100%;
-
-    --secondary: 210 30% 93%;
+    --secondary: 213 30% 96%;
     --secondary-foreground: 215 25% 15%;
 
-    --muted: 210 30% 93%;
+    --muted: 215 20% 95%;
     --muted-foreground: 215 15% 45%;
 
-    --accent: 165 70% 50%;
-    --accent-foreground: 0 0% 100%;
+    --border: 215 20% 88%;
+    --input: 215 20% 88%;
+    --ring: 213 94% 45%;
 
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 0 0% 100%;
-
-    --border: 210 25% 88%;
-    --input: 210 25% 88%;
-    --ring: 210 100% 50%;
-
-    --success: 142 76% 36%;
+    /* ============================================
+       SEMANTIC COLORS
+       ============================================ */
+    --success: 152 60% 35%;
     --success-foreground: 0 0% 100%;
+    --success-50: 152 60% 96%;
+    --success-100: 152 60% 90%;
 
-    --warning: 38 92% 50%;
+    --warning: 38 80% 48%;
     --warning-foreground: 0 0% 100%;
+    --warning-50: 38 80% 96%;
+    --warning-100: 38 80% 90%;
 
+    --destructive: 8 75% 50%;
+    --destructive-foreground: 0 0% 100%;
+    --destructive-50: 8 75% 96%;
+    --destructive-100: 8 75% 88%;
+
+    /* ============================================
+       DESIGN TOKENS
+       ============================================ */
     --radius: 0.75rem;
-    
-    --gradient-primary: linear-gradient(135deg, hsl(210 100% 50%), hsl(195 100% 50%));
-    --gradient-hero: linear-gradient(180deg, hsl(210 40% 98%), hsl(210 30% 95%));
-    --shadow-card: 0 2px 8px -2px hsl(210 20% 20% / 0.08);
-    --shadow-hover: 0 8px 24px -4px hsl(210 20% 20% / 0.12);
+
+    /* Simplified shadows */
+    --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+    --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+    --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1);
     --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 
+    /* ============================================
+       SIDEBAR COMPONENTS
+       ============================================ */
     --sidebar-background: 0 0% 98%;
-
     --sidebar-foreground: 240 5.3% 26.1%;
-
     --sidebar-primary: 240 5.9% 10%;
-
     --sidebar-primary-foreground: 0 0% 98%;
-
     --sidebar-accent: 240 4.8% 95.9%;
-
     --sidebar-accent-foreground: 240 5.9% 10%;
-
     --sidebar-border: 220 13% 91%;
-
     --sidebar-ring: 217.2 91.2% 59.8%;
   }
 
   .dark {
+    /* Dark mode uses same hues with adjusted lightness */
     --background: 215 28% 12%;
     --foreground: 210 40% 98%;
 
@@ -77,7 +89,7 @@ All colors MUST be HSL.
     --popover: 215 25% 15%;
     --popover-foreground: 210 40% 98%;
 
-    --primary: 210 100% 55%;
+    --primary: 213 94% 55%;
     --primary-foreground: 0 0% 100%;
 
     --secondary: 215 25% 20%;
@@ -86,26 +98,31 @@ All colors MUST be HSL.
     --muted: 215 25% 20%;
     --muted-foreground: 215 15% 60%;
 
-    --accent: 165 70% 45%;
-    --accent-foreground: 0 0% 100%;
-
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 0 0% 100%;
-
     --border: 215 25% 22%;
     --input: 215 25% 22%;
-    --ring: 210 100% 55%;
+    --ring: 213 94% 55%;
 
-    --success: 142 76% 36%;
+    --success: 152 60% 45%;
     --success-foreground: 0 0% 100%;
+    --success-50: 152 60% 15%;
+    --success-100: 152 60% 20%;
 
-    --warning: 38 92% 50%;
+    --warning: 38 80% 58%;
     --warning-foreground: 0 0% 100%;
-    
-    --gradient-primary: linear-gradient(135deg, hsl(210 100% 55%), hsl(195 100% 55%));
-    --gradient-hero: linear-gradient(180deg, hsl(215 28% 12%), hsl(215 25% 15%));
-    --shadow-card: 0 2px 8px -2px hsl(0 0% 0% / 0.3);
-    --shadow-hover: 0 8px 24px -4px hsl(0 0% 0% / 0.4);
+    --warning-50: 38 80% 15%;
+    --warning-100: 38 80% 20%;
+
+    --destructive: 8 75% 60%;
+    --destructive-foreground: 0 0% 100%;
+    --destructive-50: 8 75% 15%;
+    --destructive-100: 8 75% 20%;
+
+    /* Simplified shadows for dark mode */
+    --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.3);
+    --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.4);
+    --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.5);
+
+    /* Sidebar in dark mode */
     --sidebar-background: 240 5.9% 10%;
     --sidebar-foreground: 240 4.8% 95.9%;
     --sidebar-primary: 224.3 76.3% 48%;

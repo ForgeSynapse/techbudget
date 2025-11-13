@@ -15,7 +15,6 @@ import { useUserProfile } from "@/hooks/use-user-profile";
 import {
   recordPurchase,
   updateUserAfterPurchase,
-  updateUserProfile,
   calculateMonthlyPayment,
   getInterestRate
 } from "@/lib/creditEngine";
@@ -172,13 +171,10 @@ const Purchase = () => {
         profile.clerkId  // Pass Clerk user ID
       );
 
-      // Update user profile (both localStorage and Clerk)
+      // Update user profile (Clerk handles localStorage sync automatically)
       const updatedCreditProfile = updateUserAfterPurchase(profile.creditProfile, purchase);
 
-      // Update localStorage (for backward compatibility)
-      updateUserProfile(updatedCreditProfile);
-
-      // Sync to Clerk
+      // Update Clerk (and localStorage via hook's syncToLocalStorage)
       await updateCreditProfile({
         totalPurchases: updatedCreditProfile.totalPurchases,
         totalSpent: updatedCreditProfile.totalSpent,
@@ -206,7 +202,7 @@ const Purchase = () => {
   const progressPercentage = ((currentStep - 1) / 3) * 100;
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background to-secondary/20">
+    <div className="min-h-screen bg-gradient-to-b from-white to-secondary">
       <div className="container mx-auto px-4 py-8">
         <Button
           variant="ghost"
@@ -564,7 +560,7 @@ const Purchase = () => {
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Shipping</span>
-                      <span className="font-medium text-green-600">FREE</span>
+                      <span className="font-medium text-success">FREE</span>
                     </div>
                     <Separator />
                     <div className="flex justify-between text-lg font-bold">
@@ -601,8 +597,8 @@ const Purchase = () => {
             <Card>
               <CardHeader className="text-center">
                 <div className="mb-4 flex justify-center">
-                  <div className="rounded-full bg-green-100 p-3">
-                    <CheckCircle2 className="h-12 w-12 text-green-600" />
+                  <div className="rounded-full bg-success/10 p-3">
+                    <CheckCircle2 className="h-12 w-12 text-success" />
                   </div>
                 </div>
                 <CardTitle className="text-2xl">Review Your Order</CardTitle>
@@ -654,7 +650,7 @@ const Purchase = () => {
                       </div>
                       <div className="flex justify-between">
                         <span>Shipping</span>
-                        <span className="text-green-600">FREE</span>
+                        <span className="text-success font-medium">FREE</span>
                       </div>
                       <Separator />
                       <div className="flex justify-between text-lg font-bold">

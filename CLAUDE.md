@@ -101,6 +101,19 @@ src/
 - Use the `cn()` utility from `@/lib/utils` to merge Tailwind classes
 - shadcn/ui components in `src/components/ui/` should generally not be modified directly
 
+**Design System** (⭐ IMPORTANT):
+- **Always use design system color tokens** - See `docs/DESIGN_SYSTEM.md` for complete documentation
+- **DO NOT hardcode colors** - Use `bg-primary`, `text-success`, etc. instead of `bg-blue-600`
+- **4-Color Trust Palette**:
+  - `primary` (Trust Blue #0B5FCC) - Primary actions, links, branding
+  - `success` (Forest Green #238C5E) - Approvals, positive outcomes
+  - `warning` (Amber #D9820A) - Caution, discounts, ratings
+  - `destructive` (Warm Red #E03B20) - Errors, denials, critical alerts
+  - Plus neutral scales: `foreground`, `muted`, `border`, `secondary`
+- **Color scales available**: Use `success-50`, `warning-100`, `destructive-50` for tinted backgrounds
+- **Accessibility**: All colors meet WCAG 2.1 AA standards - maintain this compliance
+- **Migration Reference**: See `docs/design-improvement-1.md` for detailed color migration guide
+
 **TypeScript Configuration**:
 - Strict mode is disabled (`tsconfig.app.json`)
 - Unused variables/parameters are allowed

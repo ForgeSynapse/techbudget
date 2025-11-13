@@ -53,10 +53,10 @@ export const CreditFactorsBreakdown = ({ user }: CreditFactorsBreakdownProps) =>
 
   const getFactorColor = (score: number, max: number) => {
     const percentage = (score / max) * 100;
-    if (percentage >= 80) return 'bg-green-500';
-    if (percentage >= 60) return 'bg-yellow-500';
-    if (percentage >= 40) return 'bg-orange-500';
-    return 'bg-red-500';
+    if (percentage >= 80) return 'bg-success';
+    if (percentage >= 60) return 'bg-warning';
+    if (percentage >= 40) return 'bg-warning/80';
+    return 'bg-destructive';
   };
 
   return (
@@ -93,9 +93,9 @@ export const CreditFactorsBreakdown = ({ user }: CreditFactorsBreakdownProps) =>
         ))}
       </div>
 
-      <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-        <p className="text-xs font-semibold text-blue-900 mb-2">💡 Quick Tips</p>
-        <ul className="text-xs text-blue-800 space-y-1">
+      <div className="mt-6 p-4 bg-secondary border border-border rounded-lg">
+        <p className="text-xs font-semibold text-foreground mb-2">💡 Quick Tips</p>
+        <ul className="text-xs text-muted-foreground space-y-1">
           <li>• Make all payments on time to maximize payment history</li>
           <li>• Keep credit utilization below 30% for best results</li>
           <li>• Regular purchases build your account history</li>

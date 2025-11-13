@@ -52,21 +52,21 @@ const UserProfile = () => {
   const user = profile.creditProfile;
 
   const getUtilizationColor = (utilization: number) => {
-    if (utilization < 30) return 'text-green-600';
-    if (utilization < 50) return 'text-yellow-600';
-    if (utilization < 75) return 'text-orange-600';
-    return 'text-red-600';
+    if (utilization < 30) return 'text-success';
+    if (utilization < 50) return 'text-warning';
+    if (utilization < 75) return 'text-warning/80';
+    return 'text-destructive';
   };
 
   const getUtilizationBg = (utilization: number) => {
-    if (utilization < 30) return 'bg-green-500';
-    if (utilization < 50) return 'bg-yellow-500';
-    if (utilization < 75) return 'bg-orange-500';
-    return 'bg-red-500';
+    if (utilization < 30) return 'bg-success';
+    if (utilization < 50) return 'bg-warning';
+    if (utilization < 75) return 'bg-warning/80';
+    return 'bg-destructive';
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background to-secondary/20">
+    <div className="min-h-screen bg-gradient-to-b from-white to-secondary">
       <div className="container mx-auto px-4 py-8">
         <div className="flex items-center justify-between mb-6">
           <Button variant="ghost" onClick={() => navigate('/')}>
@@ -115,20 +115,20 @@ const UserProfile = () => {
                 </div>
               </div>
 
-              <div className="text-center p-4 bg-green-50 border border-green-200 rounded-lg">
-                <div className="text-sm text-green-700 mb-1">
+              <div className="text-center p-4 bg-success/10 border border-success/20 rounded-lg">
+                <div className="text-sm text-success/80 mb-1">
                   Available Credit
                 </div>
-                <div className="text-3xl font-bold text-green-600">
+                <div className="text-3xl font-bold text-success">
                   ${user.availableCredit.toFixed(2)}
                 </div>
               </div>
 
-              <div className="text-center p-4 bg-orange-50 border border-orange-200 rounded-lg">
-                <div className="text-sm text-orange-700 mb-1">
+              <div className="text-center p-4 bg-warning/10 border border-warning/20 rounded-lg">
+                <div className="text-sm text-warning/80 mb-1">
                   Used Credit
                 </div>
-                <div className="text-3xl font-bold text-orange-600">
+                <div className="text-3xl font-bold text-warning">
                   ${user.usedCredit.toFixed(2)}
                 </div>
               </div>
@@ -148,7 +148,7 @@ const UserProfile = () => {
                 </span>
               </div>
 
-              <div className="h-4 bg-gray-200 rounded-full overflow-hidden">
+              <div className="h-4 bg-muted rounded-full overflow-hidden">
                 <div
                   className={`h-full rounded-full transition-all ${getUtilizationBg(
                     user.creditUtilization
@@ -160,7 +160,7 @@ const UserProfile = () => {
               <p className="text-xs text-muted-foreground mt-2">
                 Recommended: Keep below 30% for optimal credit score
                 {user.creditUtilization > 50 && (
-                  <span className="text-orange-600 font-semibold ml-1">
+                  <span className="text-warning font-semibold ml-1">
                     ⚠️ High utilization may impact your score
                   </span>
                 )}
@@ -174,8 +174,8 @@ const UserProfile = () => {
           <Card>
             <CardContent className="pt-6">
               <div className="flex items-center gap-3">
-                <div className="h-10 w-10 bg-blue-100 rounded-full flex items-center justify-center">
-                  <ShoppingBag className="h-5 w-5 text-blue-600" />
+                <div className="h-10 w-10 bg-primary/10 rounded-full flex items-center justify-center">
+                  <ShoppingBag className="h-5 w-5 text-primary" />
                 </div>
                 <div>
                   <div className="text-2xl font-bold">
@@ -192,8 +192,8 @@ const UserProfile = () => {
           <Card>
             <CardContent className="pt-6">
               <div className="flex items-center gap-3">
-                <div className="h-10 w-10 bg-green-100 rounded-full flex items-center justify-center">
-                  <DollarSign className="h-5 w-5 text-green-600" />
+                <div className="h-10 w-10 bg-success/10 rounded-full flex items-center justify-center">
+                  <DollarSign className="h-5 w-5 text-success" />
                 </div>
                 <div>
                   <div className="text-2xl font-bold">
@@ -210,8 +210,8 @@ const UserProfile = () => {
           <Card>
             <CardContent className="pt-6">
               <div className="flex items-center gap-3">
-                <div className="h-10 w-10 bg-purple-100 rounded-full flex items-center justify-center">
-                  <TrendingUp className="h-5 w-5 text-purple-600" />
+                <div className="h-10 w-10 bg-primary/10 rounded-full flex items-center justify-center">
+                  <TrendingUp className="h-5 w-5 text-primary" />
                 </div>
                 <div>
                   <div className="text-2xl font-bold">
@@ -228,8 +228,8 @@ const UserProfile = () => {
           <Card>
             <CardContent className="pt-6">
               <div className="flex items-center gap-3">
-                <div className="h-10 w-10 bg-orange-100 rounded-full flex items-center justify-center">
-                  <Calendar className="h-5 w-5 text-orange-600" />
+                <div className="h-10 w-10 bg-muted rounded-full flex items-center justify-center">
+                  <Calendar className="h-5 w-5 text-muted-foreground" />
                 </div>
                 <div>
                   <div className="text-2xl font-bold">
@@ -327,8 +327,8 @@ const UserProfile = () => {
                           <span
                             className={`font-semibold ${
                               purchase.creditImpact > 0
-                                ? 'text-green-600'
-                                : 'text-red-600'
+                                ? 'text-success'
+                                : 'text-destructive'
                             }`}
                           >
                             {purchase.creditImpact > 0 ? '+' : ''}

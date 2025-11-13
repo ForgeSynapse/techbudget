@@ -8,24 +8,24 @@ interface CreditScoreDisplayProps {
 
 export const CreditScoreDisplay = ({ score, trend, changeAmount }: CreditScoreDisplayProps) => {
   const getScoreColor = (score: number) => {
-    if (score >= 740) return 'text-green-600';
-    if (score >= 670) return 'text-yellow-600';
-    if (score >= 580) return 'text-orange-600';
-    return 'text-red-600';
+    if (score >= 740) return 'text-success';
+    if (score >= 670) return 'text-warning';
+    if (score >= 580) return 'text-warning/80';
+    return 'text-destructive';
   };
 
   const getScoreRating = (score: number) => {
     if (score >= 740) return 'Excellent';
     if (score >= 670) return 'Good';
     if (score >= 580) return 'Fair';
-    return 'Poor';
+    return 'Needs Improvement';
   };
 
   const getScoreBgColor = (score: number) => {
-    if (score >= 740) return 'bg-green-50 border-green-200';
-    if (score >= 670) return 'bg-yellow-50 border-yellow-200';
-    if (score >= 580) return 'bg-orange-50 border-orange-200';
-    return 'bg-red-50 border-red-200';
+    if (score >= 740) return 'bg-success/10 border-success/20';
+    if (score >= 670) return 'bg-warning/10 border-warning/20';
+    if (score >= 580) return 'bg-warning/5 border-warning/10';
+    return 'bg-destructive/10 border-destructive/20';
   };
 
   return (
@@ -44,13 +44,13 @@ export const CreditScoreDisplay = ({ score, trend, changeAmount }: CreditScoreDi
 
         {trend && changeAmount !== undefined && changeAmount !== 0 && (
           <div className="flex items-center gap-2">
-            {trend === 'up' && <TrendingUp className="h-5 w-5 text-green-600" />}
-            {trend === 'down' && <TrendingDown className="h-5 w-5 text-red-600" />}
-            {trend === 'stable' && <Minus className="h-5 w-5 text-gray-600" />}
+            {trend === 'up' && <TrendingUp className="h-5 w-5 text-success" />}
+            {trend === 'down' && <TrendingDown className="h-5 w-5 text-destructive" />}
+            {trend === 'stable' && <Minus className="h-5 w-5 text-muted-foreground" />}
             <span className={
-              trend === 'up' ? 'text-green-600 font-semibold' :
-              trend === 'down' ? 'text-red-600 font-semibold' :
-              'text-gray-600 font-semibold'
+              trend === 'up' ? 'text-success font-semibold' :
+              trend === 'down' ? 'text-destructive font-semibold' :
+              'text-muted-foreground font-semibold'
             }>
               {changeAmount > 0 ? '+' : ''}{changeAmount}
             </span>
@@ -60,21 +60,21 @@ export const CreditScoreDisplay = ({ score, trend, changeAmount }: CreditScoreDi
 
       {/* Score Range Visualization */}
       <div className="space-y-2">
-        <div className="relative h-3 bg-gray-200 rounded-full overflow-hidden">
+        <div className="relative h-3 bg-muted rounded-full overflow-hidden">
           <div
-            className="absolute h-full bg-gradient-to-r from-red-500 via-yellow-500 to-green-500"
+            className="absolute h-full bg-gradient-to-r from-muted via-warning to-success"
             style={{ width: '100%' }}
           />
           {/* Score indicator */}
           <div
-            className="absolute h-full w-1 bg-gray-900"
+            className="absolute h-full w-1 bg-foreground"
             style={{ left: `${((score - 300) / 550) * 100}%` }}
           />
         </div>
 
         <div className="flex justify-between text-xs text-muted-foreground">
           <span>300</span>
-          <span className="text-xs">Poor</span>
+          <span className="text-xs">Needs Work</span>
           <span className="text-xs">Fair</span>
           <span className="text-xs">Good</span>
           <span className="text-xs">Excellent</span>

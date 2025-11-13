@@ -46,7 +46,7 @@ export const ComparisonView = ({ computers, onRemove, onClose, onBuyNow }: Compa
                     className="w-full h-40 object-cover rounded-t-xl"
                   />
                   {computer.discount && (
-                    <Badge className="absolute top-3 right-3 bg-accent text-accent-foreground">
+                    <Badge className="absolute top-3 right-3 bg-warning text-warning-foreground">
                       {computer.discount}% OFF
                     </Badge>
                   )}

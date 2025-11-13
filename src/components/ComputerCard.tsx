@@ -32,7 +32,7 @@ export const ComputerCard = ({ computer, isSelected, onSelect, onBuyNow }: Compu
           className="w-full h-48 object-cover rounded-t-xl"
         />
         {computer.discount && (
-          <Badge className="absolute top-3 right-3 bg-accent text-accent-foreground">
+          <Badge className="absolute top-3 right-3 bg-warning text-warning-foreground">
             {computer.discount}% OFF
           </Badge>
         )}
@@ -63,8 +63,8 @@ export const ComputerCard = ({ computer, isSelected, onSelect, onBuyNow }: Compu
                   key={i}
                   className={`h-3 w-3 ${
                     i < Math.floor(computer.rating)
-                      ? "fill-yellow-400 text-yellow-400"
-                      : "text-gray-300"
+                      ? "fill-amber-400 text-amber-400"
+                      : "text-muted-foreground/30"
                   }`}
                 />
               ))}
@@ -112,7 +112,7 @@ export const ComputerCard = ({ computer, isSelected, onSelect, onBuyNow }: Compu
           </Button>
           <div className="flex gap-2">
             <Button
-              variant={isSelected ? "default" : "outline"}
+              variant={isSelected ? "secondary" : "outline"}
               className="flex-1"
               onClick={onSelect}
             >
