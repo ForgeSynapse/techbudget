@@ -1,4 +1,5 @@
 import { UserProfile } from '@/types/credit';
+import { CreditProfile } from '@/types/user';
 import {
   calculatePaymentHistory,
   calculateUtilizationScore,
@@ -8,7 +9,7 @@ import {
 } from '@/lib/creditEngine';
 
 interface CreditFactorsBreakdownProps {
-  user: UserProfile;
+  user: UserProfile | CreditProfile;
 }
 
 export const CreditFactorsBreakdown = ({ user }: CreditFactorsBreakdownProps) => {

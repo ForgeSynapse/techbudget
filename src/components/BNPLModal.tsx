@@ -1,18 +1,37 @@
-import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Computer } from "@/types/computer";
-import { CheckCircle2, Loader2, XCircle, AlertCircle, Lightbulb, TrendingUp } from "lucide-react";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Label } from "@/components/ui/label";
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
-  getCurrentUser,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Computer } from '@/types/computer';
+import {
+  CheckCircle2,
+  Loader2,
+  XCircle,
+  AlertCircle,
+  Lightbulb,
+  TrendingUp,
+} from 'lucide-react';
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from '@/components/ui/alert';
+import {
+  RadioGroup,
+  RadioGroupItem,
+} from '@/components/ui/radio-group';
+import { Label } from '@/components/ui/label';
+import { useUserProfile } from '@/hooks/use-user-profile';
+import {
   evaluateBNPLApplication,
-  recordBNPLApplication
-} from "@/lib/creditEngine";
-import { ApprovalDecision } from "@/types/credit";
+  recordBNPLApplication,
+} from '@/lib/creditEngine';
+import { ApprovalDecision } from '@/types/credit';
 
 interface BNPLModalProps {
   computer: Computer | null;
@@ -20,40 +39,65 @@ interface BNPLModalProps {
   onClose: () => void;
 }
 
-export const BNPLModal = ({ computer, isOpen, onClose }: BNPLModalProps) => {
+export const BNPLModal = ({
+  computer,
+  isOpen,
+  onClose,
+}: BNPLModalProps) => {
   const navigate = useNavigate();
-  const [step, setStep] = useState<'plan-selection' | 'processing' | 'decision'>('plan-selection');
-  const [selectedPlan, setSelectedPlan] = useState<'6' | '12' | '24'>('12');
-  const [evaluationResult, setEvaluationResult] = useState<ApprovalDecision | null>(null);
-  const [currentUser, setCurrentUser] = useState(getCurrentUser());
+  const { profile, isSignedIn, updateCreditProfile } =
+    useUserProfile();
+  const [step, setStep] = useState<
+    'sign-in' | 'plan-selection' | 'processing' | 'decision'
+  >('plan-selection');
+  const [selectedPlan, setSelectedPlan] = useState<'6' | '12' | '24'>(
+    '12'
+  );
+  const [evaluationResult, setEvaluationResult] =
+    useState<ApprovalDecision | null>(null);
 
   useEffect(() => {
     if (isOpen) {
-      // Reload user data when modal opens
-      setCurrentUser(getCurrentUser());
-      setStep('plan-selection');
+      // Check if user is signed in
+      if (!isSignedIn) {
+        setStep('sign-in');
+      } else {
+        setStep('plan-selection');
+      }
       setSelectedPlan('12');
       setEvaluationResult(null);
     }
-  }, [isOpen]);
+  }, [isOpen, isSignedIn]);
 
-  if (!computer || !currentUser) return null;
+  if (!computer) return null;
 
   const finalPrice = computer.discount
-    ? computer.price - (computer.price * computer.discount / 100)
+    ? computer.price - (computer.price * computer.discount) / 100
     : computer.price;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!profile) return;
+
     setStep('processing');
 
     // Simulate processing (evaluate credit)
     setTimeout(() => {
-      const result = evaluateBNPLApplication(currentUser, finalPrice, selectedPlan);
+      const result = evaluateBNPLApplication(
+        profile.creditProfile,
+        finalPrice,
+        selectedPlan
+      );
       setEvaluationResult(result);
 
-      // Record the application
-      recordBNPLApplication(currentUser, finalPrice, selectedPlan, result);
+      // Record the application with Clerk user ID
+      recordBNPLApplication(
+        profile.creditProfile,
+        finalPrice,
+        selectedPlan,
+        result,
+        profile.clerkId
+      );
 
       setStep('decision');
     }, 2000);
@@ -68,15 +112,19 @@ export const BNPLModal = ({ computer, isOpen, onClose }: BNPLModalProps) => {
 
   const getPlanInterestRate = (plan: '6' | '12' | '24') => {
     switch (plan) {
-      case '6': return '5%';
-      case '12': return '10%';
-      case '24': return '15%';
+      case '6':
+        return '5%';
+      case '12':
+        return '10%';
+      case '24':
+        return '15%';
     }
   };
 
   const getMonthlyPayment = (plan: '6' | '12' | '24') => {
     const months = parseInt(plan);
-    const interestRate = plan === '6' ? 0.05 : plan === '12' ? 0.10 : 0.15;
+    const interestRate =
+      plan === '6' ? 0.05 : plan === '12' ? 0.1 : 0.15;
     const totalWithInterest = finalPrice * (1 + interestRate);
     return (totalWithInterest / months).toFixed(2);
   };
@@ -84,6 +132,46 @@ export const BNPLModal = ({ computer, isOpen, onClose }: BNPLModalProps) => {
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
+        {step === 'sign-in' && (
+          <div className="py-6">
+            <DialogHeader className="mb-6">
+              <DialogTitle className="text-center text-2xl">
+                Sign In Required
+              </DialogTitle>
+            </DialogHeader>
+
+            <div className="mb-6 flex justify-center">
+              <div className="rounded-full bg-blue-100 p-4">
+                <AlertCircle className="h-16 w-16 text-blue-600" />
+              </div>
+            </div>
+
+            <p className="text-center mb-6">
+              Please sign in to apply for Buy Now, Pay Later
+              financing.
+            </p>
+
+            <div className="space-y-2">
+              <Button
+                className="w-full"
+                onClick={() => {
+                  handleClose();
+                  // The sign-in modal will be triggered by the navbar
+                }}
+              >
+                Sign In
+              </Button>
+              <Button
+                variant="outline"
+                className="w-full"
+                onClick={handleClose}
+              >
+                Cancel
+              </Button>
+            </div>
+          </div>
+        )}
+
         {step === 'plan-selection' && (
           <>
             <DialogHeader>
@@ -91,45 +179,78 @@ export const BNPLModal = ({ computer, isOpen, onClose }: BNPLModalProps) => {
             </DialogHeader>
 
             <div className="mb-4 p-4 bg-secondary rounded-lg">
-              <p className="text-sm text-muted-foreground mb-1">Purchasing</p>
+              <p className="text-sm text-muted-foreground mb-1">
+                Purchasing
+              </p>
               <p className="font-semibold">{computer.name}</p>
-              <p className="text-2xl font-bold mt-2">${finalPrice.toFixed(2)}</p>
+              <p className="text-2xl font-bold mt-2">
+                ${finalPrice.toFixed(2)}
+              </p>
             </div>
 
-            <div className="mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-              <div className="flex items-start gap-2">
-                <TrendingUp className="h-5 w-5 text-blue-600 mt-0.5" />
-                <div>
-                  <p className="text-sm font-semibold text-blue-900">Your Credit Profile</p>
-                  <div className="grid grid-cols-2 gap-2 mt-2 text-sm">
-                    <div>
-                      <span className="text-blue-700">Score:</span>{' '}
-                      <span className="font-semibold">{currentUser.creditScore}</span>
-                    </div>
-                    <div>
-                      <span className="text-blue-700">Available:</span>{' '}
-                      <span className="font-semibold">${currentUser.availableCredit.toFixed(2)}</span>
+            {profile && (
+              <div className="mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                <div className="flex items-start gap-2">
+                  <TrendingUp className="h-5 w-5 text-blue-600 mt-0.5" />
+                  <div>
+                    <p className="text-sm font-semibold text-blue-900">
+                      Your Credit Profile
+                    </p>
+                    <div className="grid grid-cols-2 gap-2 mt-2 text-sm">
+                      <div>
+                        <span className="text-blue-700">Score:</span>{' '}
+                        <span className="font-semibold">
+                          {profile.creditProfile.creditScore}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-blue-700">
+                          Available:
+                        </span>{' '}
+                        <span className="font-semibold">
+                          $
+                          {profile.creditProfile.availableCredit.toFixed(
+                            2
+                          )}
+                        </span>
+                      </div>
                     </div>
                   </div>
                 </div>
               </div>
-            </div>
+            )}
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <Label className="text-base font-semibold mb-3 block">Choose Your Payment Plan</Label>
-                <RadioGroup value={selectedPlan} onValueChange={(value) => setSelectedPlan(value as '6' | '12' | '24')}>
+                <Label className="text-base font-semibold mb-3 block">
+                  Choose Your Payment Plan
+                </Label>
+                <RadioGroup
+                  value={selectedPlan}
+                  onValueChange={(value) =>
+                    setSelectedPlan(value as '6' | '12' | '24')
+                  }
+                >
                   <div className="space-y-3">
                     <div className="flex items-center space-x-2 border rounded-lg p-3 hover:bg-secondary cursor-pointer">
                       <RadioGroupItem value="6" id="plan-6" />
-                      <Label htmlFor="plan-6" className="flex-1 cursor-pointer">
+                      <Label
+                        htmlFor="plan-6"
+                        className="flex-1 cursor-pointer"
+                      >
                         <div className="flex justify-between items-center">
                           <div>
-                            <div className="font-semibold">6 months</div>
-                            <div className="text-xs text-muted-foreground">{getPlanInterestRate('6')} interest</div>
+                            <div className="font-semibold">
+                              6 months
+                            </div>
+                            <div className="text-xs text-muted-foreground">
+                              {getPlanInterestRate('6')} interest
+                            </div>
                           </div>
                           <div className="text-right">
-                            <div className="font-bold">${getMonthlyPayment('6')}/mo</div>
+                            <div className="font-bold">
+                              ${getMonthlyPayment('6')}/mo
+                            </div>
                           </div>
                         </div>
                       </Label>
@@ -137,14 +258,23 @@ export const BNPLModal = ({ computer, isOpen, onClose }: BNPLModalProps) => {
 
                     <div className="flex items-center space-x-2 border rounded-lg p-3 hover:bg-secondary cursor-pointer">
                       <RadioGroupItem value="12" id="plan-12" />
-                      <Label htmlFor="plan-12" className="flex-1 cursor-pointer">
+                      <Label
+                        htmlFor="plan-12"
+                        className="flex-1 cursor-pointer"
+                      >
                         <div className="flex justify-between items-center">
                           <div>
-                            <div className="font-semibold">12 months</div>
-                            <div className="text-xs text-muted-foreground">{getPlanInterestRate('12')} interest</div>
+                            <div className="font-semibold">
+                              12 months
+                            </div>
+                            <div className="text-xs text-muted-foreground">
+                              {getPlanInterestRate('12')} interest
+                            </div>
                           </div>
                           <div className="text-right">
-                            <div className="font-bold">${getMonthlyPayment('12')}/mo</div>
+                            <div className="font-bold">
+                              ${getMonthlyPayment('12')}/mo
+                            </div>
                           </div>
                         </div>
                       </Label>
@@ -152,14 +282,23 @@ export const BNPLModal = ({ computer, isOpen, onClose }: BNPLModalProps) => {
 
                     <div className="flex items-center space-x-2 border rounded-lg p-3 hover:bg-secondary cursor-pointer">
                       <RadioGroupItem value="24" id="plan-24" />
-                      <Label htmlFor="plan-24" className="flex-1 cursor-pointer">
+                      <Label
+                        htmlFor="plan-24"
+                        className="flex-1 cursor-pointer"
+                      >
                         <div className="flex justify-between items-center">
                           <div>
-                            <div className="font-semibold">24 months</div>
-                            <div className="text-xs text-muted-foreground">{getPlanInterestRate('24')} interest</div>
+                            <div className="font-semibold">
+                              24 months
+                            </div>
+                            <div className="text-xs text-muted-foreground">
+                              {getPlanInterestRate('24')} interest
+                            </div>
                           </div>
                           <div className="text-right">
-                            <div className="font-bold">${getMonthlyPayment('24')}/mo</div>
+                            <div className="font-bold">
+                              ${getMonthlyPayment('24')}/mo
+                            </div>
                           </div>
                         </div>
                       </Label>
@@ -182,8 +321,12 @@ export const BNPLModal = ({ computer, isOpen, onClose }: BNPLModalProps) => {
         {step === 'processing' && (
           <div className="flex flex-col items-center justify-center py-12">
             <Loader2 className="h-12 w-12 animate-spin text-primary mb-4" />
-            <p className="text-lg font-semibold">Processing your application...</p>
-            <p className="text-sm text-muted-foreground">Evaluating your credit profile</p>
+            <p className="text-lg font-semibold">
+              Processing your application...
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Evaluating your credit profile
+            </p>
           </div>
         )}
 
@@ -198,54 +341,102 @@ export const BNPLModal = ({ computer, isOpen, onClose }: BNPLModalProps) => {
                 </div>
 
                 <DialogHeader className="mb-4">
-                  <DialogTitle className="text-center text-2xl">Congratulations!</DialogTitle>
+                  <DialogTitle className="text-center text-2xl">
+                    Congratulations!
+                  </DialogTitle>
                 </DialogHeader>
 
-                <p className="text-center text-lg mb-6">You're approved for ${evaluationResult.approvedAmount?.toFixed(2)}</p>
+                <p className="text-center text-lg mb-6">
+                  You're approved for $
+                  {evaluationResult.approvedAmount?.toFixed(2)}
+                </p>
 
                 <div className="bg-secondary rounded-lg p-4 mb-6">
-                  <p className="text-sm text-muted-foreground mb-2">Your Payment Plan</p>
-                  <p className="text-3xl font-bold mb-1">${evaluationResult.monthlyPayment}/mo</p>
+                  <p className="text-sm text-muted-foreground mb-2">
+                    Your Payment Plan
+                  </p>
+                  <p className="text-3xl font-bold mb-1">
+                    ${evaluationResult.monthlyPayment}/mo
+                  </p>
                   <p className="text-sm text-muted-foreground">
-                    for {evaluationResult.maxPlan} months at {getPlanInterestRate(evaluationResult.maxPlan!)} interest
+                    for {evaluationResult.maxPlan} months at{' '}
+                    {getPlanInterestRate(evaluationResult.maxPlan!)}{' '}
+                    interest
                   </p>
                 </div>
 
-                {evaluationResult.conditions && evaluationResult.conditions.length > 0 && (
-                  <Alert className="mb-6">
-                    <AlertCircle className="h-4 w-4" />
-                    <AlertTitle>Important Conditions</AlertTitle>
-                    <AlertDescription>
-                      <ul className="list-disc pl-4 mt-2 text-sm">
-                        {evaluationResult.conditions.map((condition, i) => (
-                          <li key={i}>{condition}</li>
-                        ))}
-                      </ul>
-                    </AlertDescription>
-                  </Alert>
-                )}
+                {evaluationResult.conditions &&
+                  evaluationResult.conditions.length > 0 && (
+                    <Alert className="mb-6">
+                      <AlertCircle className="h-4 w-4" />
+                      <AlertTitle>Important Conditions</AlertTitle>
+                      <AlertDescription>
+                        <ul className="list-disc pl-4 mt-2 text-sm">
+                          {evaluationResult.conditions.map(
+                            (condition, i) => (
+                              <li key={i}>{condition}</li>
+                            )
+                          )}
+                        </ul>
+                      </AlertDescription>
+                    </Alert>
+                  )}
 
                 <div className="space-y-2">
                   <Button
                     className="w-full"
                     size="lg"
-                    onClick={() => {
+                    onClick={async () => {
+                      // Update credit profile with the approved amount
+                      if (
+                        profile &&
+                        evaluationResult.approvedAmount
+                      ) {
+                        try {
+                          await updateCreditProfile({
+                            usedCredit:
+                              profile.creditProfile.usedCredit +
+                              evaluationResult.approvedAmount,
+                            availableCredit:
+                              profile.creditProfile.availableCredit -
+                              evaluationResult.approvedAmount,
+                            creditUtilization: Math.round(
+                              ((profile.creditProfile.usedCredit +
+                                evaluationResult.approvedAmount) /
+                                profile.creditProfile.creditLimit) *
+                                100
+                            ),
+                          });
+                        } catch (error) {
+                          console.error(
+                            'Failed to update credit profile:',
+                            error
+                          );
+                        }
+                      }
+
                       handleClose();
-                      navigate("/purchase", {
+                      navigate('/purchase', {
                         state: {
                           computer,
                           bnplApproval: {
                             plan: evaluationResult.maxPlan,
-                            monthlyPayment: evaluationResult.monthlyPayment,
-                            approvedAmount: evaluationResult.approvedAmount
-                          }
-                        }
+                            monthlyPayment:
+                              evaluationResult.monthlyPayment,
+                            approvedAmount:
+                              evaluationResult.approvedAmount,
+                          },
+                        },
                       });
                     }}
                   >
                     Complete Purchase
                   </Button>
-                  <Button variant="outline" className="w-full" onClick={handleClose}>
+                  <Button
+                    variant="outline"
+                    className="w-full"
+                    onClick={handleClose}
+                  >
                     Maybe Later
                   </Button>
                 </div>
@@ -259,19 +450,26 @@ export const BNPLModal = ({ computer, isOpen, onClose }: BNPLModalProps) => {
                 </div>
 
                 <DialogHeader className="mb-4">
-                  <DialogTitle className="text-center text-2xl">Application Denied</DialogTitle>
+                  <DialogTitle className="text-center text-2xl">
+                    Application Denied
+                  </DialogTitle>
                 </DialogHeader>
 
                 <p className="text-center mb-6">
-                  We're unable to approve your application at this time.
+                  We're unable to approve your application at this
+                  time.
                 </p>
 
                 <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
-                  <h4 className="font-semibold mb-2 text-red-900">Reasons:</h4>
+                  <h4 className="font-semibold mb-2 text-red-900">
+                    Reasons:
+                  </h4>
                   <ul className="list-disc pl-4 space-y-1 text-sm text-red-800">
-                    {evaluationResult.denialReasons?.map((reason, i) => (
-                      <li key={i}>{reason}</li>
-                    ))}
+                    {evaluationResult.denialReasons?.map(
+                      (reason, i) => (
+                        <li key={i}>{reason}</li>
+                      )
+                    )}
                   </ul>
                 </div>
 
@@ -280,10 +478,16 @@ export const BNPLModal = ({ computer, isOpen, onClose }: BNPLModalProps) => {
                   <AlertTitle>Ways to Improve</AlertTitle>
                   <AlertDescription>
                     <ul className="list-disc pl-4 mt-2 text-sm">
-                      <li>Build credit history with smaller purchases</li>
-                      <li>Make on-time payments to improve credit score</li>
+                      <li>
+                        Build credit history with smaller purchases
+                      </li>
+                      <li>
+                        Make on-time payments to improve credit score
+                      </li>
                       <li>Reduce credit utilization below 50%</li>
-                      <li>Consider one-time payment for this purchase</li>
+                      <li>
+                        Consider one-time payment for this purchase
+                      </li>
                     </ul>
                   </AlertDescription>
                 </Alert>
@@ -293,12 +497,16 @@ export const BNPLModal = ({ computer, isOpen, onClose }: BNPLModalProps) => {
                     className="w-full"
                     onClick={() => {
                       handleClose();
-                      navigate("/purchase", { state: { computer } });
+                      navigate('/purchase', { state: { computer } });
                     }}
                   >
                     Pay in Full Instead
                   </Button>
-                  <Button variant="outline" className="w-full" onClick={handleClose}>
+                  <Button
+                    variant="outline"
+                    className="w-full"
+                    onClick={handleClose}
+                  >
                     Close
                   </Button>
                 </div>

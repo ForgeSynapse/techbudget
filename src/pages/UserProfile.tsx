@@ -1,43 +1,55 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { UserSelector } from '@/components/UserSelector';
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
 import { CreditScoreDisplay } from '@/components/CreditScoreDisplay';
 import { CreditFactorsBreakdown } from '@/components/CreditFactorsBreakdown';
-import { getCurrentUser, getPurchaseHistory } from '@/lib/creditEngine';
-import { UserProfile as UserProfileType, PurchaseRecord } from '@/types/credit';
-import { ArrowLeft, TrendingUp, Calendar, DollarSign, ShoppingBag } from 'lucide-react';
+import { useUserProfile } from '@/hooks/use-user-profile';
+import { getPurchaseHistory } from '@/lib/creditEngine';
+import { PurchaseRecord } from '@/types/credit';
+import {
+  ArrowLeft,
+  TrendingUp,
+  Calendar,
+  DollarSign,
+  ShoppingBag,
+  Settings,
+} from 'lucide-react';
 
 const UserProfile = () => {
   const navigate = useNavigate();
-  const [user, setUser] = useState<UserProfileType | null>(null);
-  const [purchaseHistory, setPurchaseHistory] = useState<PurchaseRecord[]>([]);
+  const { profile, isLoading } = useUserProfile();
+  console.log(profile);
+  const [purchaseHistory, setPurchaseHistory] = useState<
+    PurchaseRecord[]
+  >([]);
 
   useEffect(() => {
-    loadUserData();
-  }, []);
-
-  const loadUserData = () => {
-    const currentUser = getCurrentUser();
-    setUser(currentUser);
-
-    if (currentUser) {
-      const history = getPurchaseHistory(currentUser.id);
+    if (profile) {
+      // Load purchase history from localStorage (backward compatibility)
+      const history = getPurchaseHistory(profile.clerkId);
       setPurchaseHistory(history);
     }
-  };
+  }, [profile]);
 
-  if (!user) {
+  if (isLoading || !profile) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
-          <p className="text-lg mb-4">Loading user profile...</p>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+          <p className="text-lg">Loading user profile...</p>
         </div>
       </div>
     );
   }
+
+  const user = profile.creditProfile;
 
   const getUtilizationColor = (utilization: number) => {
     if (utilization < 30) return 'text-green-600';
@@ -56,25 +68,29 @@ const UserProfile = () => {
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-secondary/20">
       <div className="container mx-auto px-4 py-8">
-        <Button
-          variant="ghost"
-          className="mb-6"
-          onClick={() => navigate('/')}
-        >
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Back to Home
-        </Button>
+        <div className="flex items-center justify-between mb-6">
+          <Button variant="ghost" onClick={() => navigate('/')}>
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Back to Home
+          </Button>
+
+          <Link to="/profile/settings">
+            <Button variant="outline" size="sm">
+              <Settings className="mr-2 h-4 w-4" />
+              Settings
+            </Button>
+          </Link>
+        </div>
 
         <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">Credit Profile</h1>
+          <h1 className="text-3xl font-bold mb-2">
+            {profile.firstName
+              ? `${profile.firstName}'s Credit Profile`
+              : 'Credit Profile'}
+          </h1>
           <p className="text-muted-foreground">
             Manage your credit and view your purchase history
           </p>
-        </div>
-
-        {/* User Selector for Testing */}
-        <div className="mb-6">
-          <UserSelector />
         </div>
 
         {/* Credit Score and Factors */}
@@ -91,19 +107,27 @@ const UserProfile = () => {
           <CardContent>
             <div className="grid gap-6 md:grid-cols-3 mb-6">
               <div className="text-center p-4 bg-secondary rounded-lg">
-                <div className="text-sm text-muted-foreground mb-1">Total Credit Limit</div>
-                <div className="text-3xl font-bold">${user.creditLimit.toFixed(2)}</div>
+                <div className="text-sm text-muted-foreground mb-1">
+                  Total Credit Limit
+                </div>
+                <div className="text-3xl font-bold">
+                  ${user.creditLimit.toFixed(2)}
+                </div>
               </div>
 
               <div className="text-center p-4 bg-green-50 border border-green-200 rounded-lg">
-                <div className="text-sm text-green-700 mb-1">Available Credit</div>
+                <div className="text-sm text-green-700 mb-1">
+                  Available Credit
+                </div>
                 <div className="text-3xl font-bold text-green-600">
                   ${user.availableCredit.toFixed(2)}
                 </div>
               </div>
 
               <div className="text-center p-4 bg-orange-50 border border-orange-200 rounded-lg">
-                <div className="text-sm text-orange-700 mb-1">Used Credit</div>
+                <div className="text-sm text-orange-700 mb-1">
+                  Used Credit
+                </div>
                 <div className="text-3xl font-bold text-orange-600">
                   ${user.usedCredit.toFixed(2)}
                 </div>
@@ -112,15 +136,23 @@ const UserProfile = () => {
 
             <div>
               <div className="flex justify-between text-sm mb-2">
-                <span className="font-medium">Credit Utilization</span>
-                <span className={`font-semibold ${getUtilizationColor(user.creditUtilization)}`}>
+                <span className="font-medium">
+                  Credit Utilization
+                </span>
+                <span
+                  className={`font-semibold ${getUtilizationColor(
+                    user.creditUtilization
+                  )}`}
+                >
                   {user.creditUtilization}%
                 </span>
               </div>
 
               <div className="h-4 bg-gray-200 rounded-full overflow-hidden">
                 <div
-                  className={`h-full rounded-full transition-all ${getUtilizationBg(user.creditUtilization)}`}
+                  className={`h-full rounded-full transition-all ${getUtilizationBg(
+                    user.creditUtilization
+                  )}`}
                   style={{ width: `${user.creditUtilization}%` }}
                 />
               </div>
@@ -146,8 +178,12 @@ const UserProfile = () => {
                   <ShoppingBag className="h-5 w-5 text-blue-600" />
                 </div>
                 <div>
-                  <div className="text-2xl font-bold">{user.totalPurchases}</div>
-                  <div className="text-xs text-muted-foreground">Total Purchases</div>
+                  <div className="text-2xl font-bold">
+                    {user.totalPurchases}
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    Total Purchases
+                  </div>
                 </div>
               </div>
             </CardContent>
@@ -160,8 +196,12 @@ const UserProfile = () => {
                   <DollarSign className="h-5 w-5 text-green-600" />
                 </div>
                 <div>
-                  <div className="text-2xl font-bold">${user.totalSpent.toFixed(0)}</div>
-                  <div className="text-xs text-muted-foreground">Total Spent</div>
+                  <div className="text-2xl font-bold">
+                    ${user.totalSpent.toFixed(0)}
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    Total Spent
+                  </div>
                 </div>
               </div>
             </CardContent>
@@ -174,8 +214,12 @@ const UserProfile = () => {
                   <TrendingUp className="h-5 w-5 text-purple-600" />
                 </div>
                 <div>
-                  <div className="text-2xl font-bold">{user.onTimePayments}</div>
-                  <div className="text-xs text-muted-foreground">On-Time Payments</div>
+                  <div className="text-2xl font-bold">
+                    {user.onTimePayments}
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    On-Time Payments
+                  </div>
                 </div>
               </div>
             </CardContent>
@@ -188,8 +232,12 @@ const UserProfile = () => {
                   <Calendar className="h-5 w-5 text-orange-600" />
                 </div>
                 <div>
-                  <div className="text-2xl font-bold">{Math.floor(user.accountAge / 30)}</div>
-                  <div className="text-xs text-muted-foreground">Months Active</div>
+                  <div className="text-2xl font-bold">
+                    {Math.floor(user.accountAge / 30)}
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    Months Active
+                  </div>
                 </div>
               </div>
             </CardContent>
@@ -204,7 +252,9 @@ const UserProfile = () => {
           <CardContent>
             {purchaseHistory.length === 0 ? (
               <div className="text-center py-12">
-                <p className="text-muted-foreground mb-4">No purchases yet</p>
+                <p className="text-muted-foreground mb-4">
+                  No purchases yet
+                </p>
                 <Button onClick={() => navigate('/')}>
                   Start Shopping
                 </Button>
@@ -218,21 +268,31 @@ const UserProfile = () => {
                   >
                     <div className="flex justify-between items-start mb-3">
                       <div>
-                        <div className="font-semibold text-lg">{purchase.orderNumber}</div>
+                        <div className="font-semibold text-lg">
+                          {purchase.orderNumber}
+                        </div>
                         <div className="text-sm text-muted-foreground">
-                          {new Date(purchase.purchaseDate).toLocaleDateString('en-US', {
+                          {new Date(
+                            purchase.purchaseDate
+                          ).toLocaleDateString('en-US', {
                             year: 'numeric',
                             month: 'long',
                             day: 'numeric',
                             hour: '2-digit',
-                            minute: '2-digit'
+                            minute: '2-digit',
                           })}
                         </div>
                       </div>
                       <div className="text-right">
-                        <div className="text-2xl font-bold">${purchase.totalAmount.toFixed(2)}</div>
+                        <div className="text-2xl font-bold">
+                          ${purchase.totalAmount.toFixed(2)}
+                        </div>
                         <Badge
-                          variant={purchase.paymentMethod === 'one-time' ? 'secondary' : 'default'}
+                          variant={
+                            purchase.paymentMethod === 'one-time'
+                              ? 'secondary'
+                              : 'default'
+                          }
                           className="mt-1"
                         >
                           {purchase.paymentMethod === 'one-time'
@@ -243,7 +303,10 @@ const UserProfile = () => {
                     </div>
 
                     <div className="text-sm mb-2">
-                      <span className="font-medium">{purchase.items.length}</span> item(s)
+                      <span className="font-medium">
+                        {purchase.items.length}
+                      </span>{' '}
+                      item(s)
                       {purchase.monthlyPayment && (
                         <span className="text-muted-foreground ml-2">
                           • ${purchase.monthlyPayment}/month
@@ -258,10 +321,14 @@ const UserProfile = () => {
 
                       {purchase.creditImpact !== 0 && (
                         <div className="text-xs">
-                          <span className="text-muted-foreground">Credit impact: </span>
+                          <span className="text-muted-foreground">
+                            Credit impact:{' '}
+                          </span>
                           <span
                             className={`font-semibold ${
-                              purchase.creditImpact > 0 ? 'text-green-600' : 'text-red-600'
+                              purchase.creditImpact > 0
+                                ? 'text-green-600'
+                                : 'text-red-600'
                             }`}
                           >
                             {purchase.creditImpact > 0 ? '+' : ''}

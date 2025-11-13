@@ -11,11 +11,13 @@ import { Progress } from "@/components/ui/progress";
 import { ArrowLeft, CheckCircle2, CreditCard, Package, Truck } from "lucide-react";
 import { Computer } from "@/types/computer";
 import { toast } from "sonner";
+import { useUserProfile } from "@/hooks/use-user-profile";
 import {
-  getCurrentUser,
   recordPurchase,
   updateUserAfterPurchase,
-  updateUserProfile
+  updateUserProfile,
+  calculateMonthlyPayment,
+  getInterestRate
 } from "@/lib/creditEngine";
 
 interface CartItem extends Computer {
@@ -27,6 +29,7 @@ const STORAGE_KEY = "checkout_form_data";
 const Purchase = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const { profile, updateCreditProfile } = useUserProfile();
 
   // Support both single computer and cart items
   const computer = location.state?.computer as Computer | undefined;
@@ -107,13 +110,14 @@ const Purchase = () => {
 
   const getMonthlyPayment = () => {
     if (paymentPlan === "one-time") return null;
-    const months = parseInt(paymentPlan);
-    return (total / months).toFixed(2);
+    return calculateMonthlyPayment(total, paymentPlan).toFixed(2);
   };
 
   const getPlanLabel = () => {
     if (paymentPlan === "one-time") return "One-time payment";
-    return `${paymentPlan} monthly payments at 0% APR`;
+    const interestRate = getInterestRate(paymentPlan);
+    const interestPercent = (interestRate * 100).toFixed(0);
+    return `${paymentPlan} monthly payments at ${interestPercent}% interest`;
   };
 
   const handleNext = () => {
@@ -133,7 +137,7 @@ const Purchase = () => {
     }
   };
 
-  const handleConfirmPurchase = () => {
+  const handleConfirmPurchase = async () => {
     // Generate order number
     const orderNumber = `ORD-${Date.now()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
 
@@ -152,30 +156,39 @@ const Purchase = () => {
       shippingDetails,
     };
 
-    // Track credit if user exists
-    const currentUser = getCurrentUser();
-    if (currentUser) {
+    // Track credit if user exists and is authenticated
+    if (profile) {
       const paymentMethod = paymentPlan === "one-time" ? "one-time" : "bnpl";
       const bnplPlan = paymentPlan !== "one-time" ? paymentPlan : undefined;
 
-      // Record purchase
+      // Record purchase with Clerk user ID
       const purchase = recordPurchase(
-        currentUser,
+        profile.creditProfile,
         orderNumber,
         items,
         total,
         paymentMethod,
-        bnplPlan
+        bnplPlan,
+        profile.clerkId  // Pass Clerk user ID
       );
 
-      // Update user profile
-      const updatedUser = updateUserAfterPurchase(currentUser, purchase);
-      updateUserProfile(updatedUser);
+      // Update user profile (both localStorage and Clerk)
+      const updatedCreditProfile = updateUserAfterPurchase(profile.creditProfile, purchase);
 
-      console.log('✅ Credit tracked:', {
-        creditImpact: purchase.creditImpact,
-        newCreditScore: updatedUser.creditScore,
-        newAvailableCredit: updatedUser.availableCredit
+      // Update localStorage (for backward compatibility)
+      updateUserProfile(updatedCreditProfile);
+
+      // Sync to Clerk
+      await updateCreditProfile({
+        totalPurchases: updatedCreditProfile.totalPurchases,
+        totalSpent: updatedCreditProfile.totalSpent,
+        accountAge: updatedCreditProfile.accountAge,
+        onTimePayments: updatedCreditProfile.onTimePayments,
+        usedCredit: updatedCreditProfile.usedCredit,
+        availableCredit: updatedCreditProfile.availableCredit,
+        creditUtilization: updatedCreditProfile.creditUtilization,
+        creditScore: updatedCreditProfile.creditScore,
+        riskLevel: updatedCreditProfile.riskLevel,
       });
     }
 
@@ -414,7 +427,7 @@ const Purchase = () => {
                             <Label htmlFor="6-months" className="flex-1 cursor-pointer">
                               <div className="font-semibold">6 Monthly Payments</div>
                               <div className="text-sm text-muted-foreground">
-                                ${(total / 6).toFixed(2)}/month at 0% APR
+                                ${calculateMonthlyPayment(total, '6').toFixed(2)}/month at 5% interest
                               </div>
                             </Label>
                           </div>
@@ -424,7 +437,7 @@ const Purchase = () => {
                             <Label htmlFor="12-months" className="flex-1 cursor-pointer">
                               <div className="font-semibold">12 Monthly Payments</div>
                               <div className="text-sm text-muted-foreground">
-                                ${(total / 12).toFixed(2)}/month at 0% APR
+                                ${calculateMonthlyPayment(total, '12').toFixed(2)}/month at 10% interest
                               </div>
                               <div className="text-xs text-primary font-medium mt-1">
                                 Most Popular
@@ -437,7 +450,7 @@ const Purchase = () => {
                             <Label htmlFor="24-months" className="flex-1 cursor-pointer">
                               <div className="font-semibold">24 Monthly Payments</div>
                               <div className="text-sm text-muted-foreground">
-                                ${(total / 24).toFixed(2)}/month at 0% APR
+                                ${calculateMonthlyPayment(total, '24').toFixed(2)}/month at 15% interest
                               </div>
                             </Label>
                           </div>
