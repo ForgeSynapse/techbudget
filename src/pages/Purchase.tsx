@@ -11,6 +11,12 @@ import { Progress } from "@/components/ui/progress";
 import { ArrowLeft, CheckCircle2, CreditCard, Package, Truck } from "lucide-react";
 import { Computer } from "@/types/computer";
 import { toast } from "sonner";
+import {
+  getCurrentUser,
+  recordPurchase,
+  updateUserAfterPurchase,
+  updateUserProfile
+} from "@/lib/creditEngine";
 
 interface CartItem extends Computer {
   quantity: number;
@@ -145,6 +151,33 @@ const Purchase = () => {
       personalDetails,
       shippingDetails,
     };
+
+    // Track credit if user exists
+    const currentUser = getCurrentUser();
+    if (currentUser) {
+      const paymentMethod = paymentPlan === "one-time" ? "one-time" : "bnpl";
+      const bnplPlan = paymentPlan !== "one-time" ? paymentPlan : undefined;
+
+      // Record purchase
+      const purchase = recordPurchase(
+        currentUser,
+        orderNumber,
+        items,
+        total,
+        paymentMethod,
+        bnplPlan
+      );
+
+      // Update user profile
+      const updatedUser = updateUserAfterPurchase(currentUser, purchase);
+      updateUserProfile(updatedUser);
+
+      console.log('✅ Credit tracked:', {
+        creditImpact: purchase.creditImpact,
+        newCreditScore: updatedUser.creditScore,
+        newAvailableCredit: updatedUser.availableCredit
+      });
+    }
 
     // Clear saved form data
     localStorage.removeItem(STORAGE_KEY);

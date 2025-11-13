@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { ShoppingCart, Home, LayoutGrid } from 'lucide-react';
+import { ShoppingCart, Home, User } from 'lucide-react';
 
 export const Navbar = () => {
   const navigate = useNavigate();
@@ -60,6 +60,15 @@ export const Navbar = () => {
           >
             <Home className="h-4 w-4" />
             <span className="hidden sm:inline">Home</span>
+          </Button>
+
+          <Button
+            variant={isActive('/profile') ? 'default' : 'ghost'}
+            onClick={() => navigate('/profile')}
+            className="gap-2"
+          >
+            <User className="h-4 w-4" />
+            <span className="hidden sm:inline">Profile</span>
           </Button>
 
           {/* Cart Button */}

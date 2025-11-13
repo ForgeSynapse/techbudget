@@ -1,11 +1,18 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Computer } from "@/types/computer";
-import { CheckCircle2, Loader2 } from "lucide-react";
+import { CheckCircle2, Loader2, XCircle, AlertCircle, Lightbulb, TrendingUp } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Label } from "@/components/ui/label";
+import {
+  getCurrentUser,
+  evaluateBNPLApplication,
+  recordBNPLApplication
+} from "@/lib/creditEngine";
+import { ApprovalDecision } from "@/types/credit";
 
 interface BNPLModalProps {
   computer: Computer | null;
@@ -15,101 +22,150 @@ interface BNPLModalProps {
 
 export const BNPLModal = ({ computer, isOpen, onClose }: BNPLModalProps) => {
   const navigate = useNavigate();
-  const [step, setStep] = useState<'form' | 'processing' | 'approved'>('form');
-  const [formData, setFormData] = useState({
-    fullName: '',
-    email: '',
-    monthlyIncome: '',
-    ssn: ''
-  });
+  const [step, setStep] = useState<'plan-selection' | 'processing' | 'decision'>('plan-selection');
+  const [selectedPlan, setSelectedPlan] = useState<'6' | '12' | '24'>('12');
+  const [evaluationResult, setEvaluationResult] = useState<ApprovalDecision | null>(null);
+  const [currentUser, setCurrentUser] = useState(getCurrentUser());
 
-  if (!computer) return null;
+  useEffect(() => {
+    if (isOpen) {
+      // Reload user data when modal opens
+      setCurrentUser(getCurrentUser());
+      setStep('plan-selection');
+      setSelectedPlan('12');
+      setEvaluationResult(null);
+    }
+  }, [isOpen]);
 
-  const finalPrice = computer.discount 
+  if (!computer || !currentUser) return null;
+
+  const finalPrice = computer.discount
     ? computer.price - (computer.price * computer.discount / 100)
     : computer.price;
-
-  const monthlyPayment = (finalPrice / 12).toFixed(2);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setStep('processing');
-    
-    // Simulate processing
+
+    // Simulate processing (evaluate credit)
     setTimeout(() => {
-      setStep('approved');
+      const result = evaluateBNPLApplication(currentUser, finalPrice, selectedPlan);
+      setEvaluationResult(result);
+
+      // Record the application
+      recordBNPLApplication(currentUser, finalPrice, selectedPlan, result);
+
+      setStep('decision');
     }, 2000);
   };
 
   const handleClose = () => {
-    setStep('form');
-    setFormData({ fullName: '', email: '', monthlyIncome: '', ssn: '' });
+    setStep('plan-selection');
+    setSelectedPlan('12');
+    setEvaluationResult(null);
     onClose();
+  };
+
+  const getPlanInterestRate = (plan: '6' | '12' | '24') => {
+    switch (plan) {
+      case '6': return '5%';
+      case '12': return '10%';
+      case '24': return '15%';
+    }
+  };
+
+  const getMonthlyPayment = (plan: '6' | '12' | '24') => {
+    const months = parseInt(plan);
+    const interestRate = plan === '6' ? 0.05 : plan === '12' ? 0.10 : 0.15;
+    const totalWithInterest = finalPrice * (1 + interestRate);
+    return (totalWithInterest / months).toFixed(2);
   };
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-md">
-        {step === 'form' && (
+      <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
+        {step === 'plan-selection' && (
           <>
             <DialogHeader>
-              <DialogTitle>Apply for BNPL Credit</DialogTitle>
+              <DialogTitle>Buy Now, Pay Later</DialogTitle>
             </DialogHeader>
-            
+
             <div className="mb-4 p-4 bg-secondary rounded-lg">
               <p className="text-sm text-muted-foreground mb-1">Purchasing</p>
               <p className="font-semibold">{computer.name}</p>
-              <p className="text-2xl font-bold mt-2">${finalPrice}</p>
-              <p className="text-sm text-muted-foreground mt-1">
-                12 monthly payments of ${monthlyPayment}
-              </p>
+              <p className="text-2xl font-bold mt-2">${finalPrice.toFixed(2)}</p>
+            </div>
+
+            <div className="mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+              <div className="flex items-start gap-2">
+                <TrendingUp className="h-5 w-5 text-blue-600 mt-0.5" />
+                <div>
+                  <p className="text-sm font-semibold text-blue-900">Your Credit Profile</p>
+                  <div className="grid grid-cols-2 gap-2 mt-2 text-sm">
+                    <div>
+                      <span className="text-blue-700">Score:</span>{' '}
+                      <span className="font-semibold">{currentUser.creditScore}</span>
+                    </div>
+                    <div>
+                      <span className="text-blue-700">Available:</span>{' '}
+                      <span className="font-semibold">${currentUser.availableCredit.toFixed(2)}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <Label htmlFor="fullName">Full Name</Label>
-                <Input
-                  id="fullName"
-                  required
-                  value={formData.fullName}
-                  onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-                />
-              </div>
-              
-              <div>
-                <Label htmlFor="email">Email Address</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  required
-                  value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                />
-              </div>
-              
-              <div>
-                <Label htmlFor="monthlyIncome">Monthly Income</Label>
-                <Input
-                  id="monthlyIncome"
-                  type="number"
-                  required
-                  placeholder="2500"
-                  value={formData.monthlyIncome}
-                  onChange={(e) => setFormData({ ...formData, monthlyIncome: e.target.value })}
-                />
-              </div>
-              
-              <div>
-                <Label htmlFor="ssn">Last 4 digits of SSN</Label>
-                <Input
-                  id="ssn"
-                  type="text"
-                  maxLength={4}
-                  required
-                  placeholder="1234"
-                  value={formData.ssn}
-                  onChange={(e) => setFormData({ ...formData, ssn: e.target.value })}
-                />
+                <Label className="text-base font-semibold mb-3 block">Choose Your Payment Plan</Label>
+                <RadioGroup value={selectedPlan} onValueChange={(value) => setSelectedPlan(value as '6' | '12' | '24')}>
+                  <div className="space-y-3">
+                    <div className="flex items-center space-x-2 border rounded-lg p-3 hover:bg-secondary cursor-pointer">
+                      <RadioGroupItem value="6" id="plan-6" />
+                      <Label htmlFor="plan-6" className="flex-1 cursor-pointer">
+                        <div className="flex justify-between items-center">
+                          <div>
+                            <div className="font-semibold">6 months</div>
+                            <div className="text-xs text-muted-foreground">{getPlanInterestRate('6')} interest</div>
+                          </div>
+                          <div className="text-right">
+                            <div className="font-bold">${getMonthlyPayment('6')}/mo</div>
+                          </div>
+                        </div>
+                      </Label>
+                    </div>
+
+                    <div className="flex items-center space-x-2 border rounded-lg p-3 hover:bg-secondary cursor-pointer">
+                      <RadioGroupItem value="12" id="plan-12" />
+                      <Label htmlFor="plan-12" className="flex-1 cursor-pointer">
+                        <div className="flex justify-between items-center">
+                          <div>
+                            <div className="font-semibold">12 months</div>
+                            <div className="text-xs text-muted-foreground">{getPlanInterestRate('12')} interest</div>
+                          </div>
+                          <div className="text-right">
+                            <div className="font-bold">${getMonthlyPayment('12')}/mo</div>
+                          </div>
+                        </div>
+                      </Label>
+                    </div>
+
+                    <div className="flex items-center space-x-2 border rounded-lg p-3 hover:bg-secondary cursor-pointer">
+                      <RadioGroupItem value="24" id="plan-24" />
+                      <Label htmlFor="plan-24" className="flex-1 cursor-pointer">
+                        <div className="flex justify-between items-center">
+                          <div>
+                            <div className="font-semibold">24 months</div>
+                            <div className="text-xs text-muted-foreground">{getPlanInterestRate('24')} interest</div>
+                          </div>
+                          <div className="text-right">
+                            <div className="font-bold">${getMonthlyPayment('24')}/mo</div>
+                          </div>
+                        </div>
+                      </Label>
+                    </div>
+                  </div>
+                </RadioGroup>
               </div>
 
               <Button type="submit" className="w-full">
@@ -127,43 +183,128 @@ export const BNPLModal = ({ computer, isOpen, onClose }: BNPLModalProps) => {
           <div className="flex flex-col items-center justify-center py-12">
             <Loader2 className="h-12 w-12 animate-spin text-primary mb-4" />
             <p className="text-lg font-semibold">Processing your application...</p>
-            <p className="text-sm text-muted-foreground">This will only take a moment</p>
+            <p className="text-sm text-muted-foreground">Evaluating your credit profile</p>
           </div>
         )}
 
-        {step === 'approved' && (
-          <div className="text-center py-6">
-            <div className="mb-6 flex justify-center">
-              <div className="rounded-full bg-success/10 p-4">
-                <CheckCircle2 className="h-16 w-16 text-success" />
-              </div>
-            </div>
-            
-            <h3 className="text-2xl font-bold mb-2">Congratulations!</h3>
-            <p className="text-lg mb-6">You're approved for ${finalPrice}</p>
-            
-            <div className="bg-secondary rounded-lg p-4 mb-6">
-              <p className="text-sm text-muted-foreground mb-2">Your Payment Plan</p>
-              <p className="text-3xl font-bold mb-1">${monthlyPayment}/mo</p>
-              <p className="text-sm text-muted-foreground">for 12 months at 0% APR</p>
-            </div>
+        {step === 'decision' && evaluationResult && (
+          <>
+            {evaluationResult.approved ? (
+              <div className="py-6">
+                <div className="mb-6 flex justify-center">
+                  <div className="rounded-full bg-green-100 p-4">
+                    <CheckCircle2 className="h-16 w-16 text-green-600" />
+                  </div>
+                </div>
 
-            <div className="space-y-2">
-              <Button 
-                className="w-full" 
-                size="lg"
-                onClick={() => {
-                  handleClose();
-                  navigate("/purchase", { state: { computer } });
-                }}
-              >
-                Complete Purchase
-              </Button>
-              <Button variant="outline" className="w-full" onClick={handleClose}>
-                Maybe Later
-              </Button>
-            </div>
-          </div>
+                <DialogHeader className="mb-4">
+                  <DialogTitle className="text-center text-2xl">Congratulations!</DialogTitle>
+                </DialogHeader>
+
+                <p className="text-center text-lg mb-6">You're approved for ${evaluationResult.approvedAmount?.toFixed(2)}</p>
+
+                <div className="bg-secondary rounded-lg p-4 mb-6">
+                  <p className="text-sm text-muted-foreground mb-2">Your Payment Plan</p>
+                  <p className="text-3xl font-bold mb-1">${evaluationResult.monthlyPayment}/mo</p>
+                  <p className="text-sm text-muted-foreground">
+                    for {evaluationResult.maxPlan} months at {getPlanInterestRate(evaluationResult.maxPlan!)} interest
+                  </p>
+                </div>
+
+                {evaluationResult.conditions && evaluationResult.conditions.length > 0 && (
+                  <Alert className="mb-6">
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertTitle>Important Conditions</AlertTitle>
+                    <AlertDescription>
+                      <ul className="list-disc pl-4 mt-2 text-sm">
+                        {evaluationResult.conditions.map((condition, i) => (
+                          <li key={i}>{condition}</li>
+                        ))}
+                      </ul>
+                    </AlertDescription>
+                  </Alert>
+                )}
+
+                <div className="space-y-2">
+                  <Button
+                    className="w-full"
+                    size="lg"
+                    onClick={() => {
+                      handleClose();
+                      navigate("/purchase", {
+                        state: {
+                          computer,
+                          bnplApproval: {
+                            plan: evaluationResult.maxPlan,
+                            monthlyPayment: evaluationResult.monthlyPayment,
+                            approvedAmount: evaluationResult.approvedAmount
+                          }
+                        }
+                      });
+                    }}
+                  >
+                    Complete Purchase
+                  </Button>
+                  <Button variant="outline" className="w-full" onClick={handleClose}>
+                    Maybe Later
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div className="py-6">
+                <div className="mb-6 flex justify-center">
+                  <div className="rounded-full bg-red-100 p-4">
+                    <XCircle className="h-16 w-16 text-red-600" />
+                  </div>
+                </div>
+
+                <DialogHeader className="mb-4">
+                  <DialogTitle className="text-center text-2xl">Application Denied</DialogTitle>
+                </DialogHeader>
+
+                <p className="text-center mb-6">
+                  We're unable to approve your application at this time.
+                </p>
+
+                <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
+                  <h4 className="font-semibold mb-2 text-red-900">Reasons:</h4>
+                  <ul className="list-disc pl-4 space-y-1 text-sm text-red-800">
+                    {evaluationResult.denialReasons?.map((reason, i) => (
+                      <li key={i}>{reason}</li>
+                    ))}
+                  </ul>
+                </div>
+
+                <Alert className="mb-6">
+                  <Lightbulb className="h-4 w-4" />
+                  <AlertTitle>Ways to Improve</AlertTitle>
+                  <AlertDescription>
+                    <ul className="list-disc pl-4 mt-2 text-sm">
+                      <li>Build credit history with smaller purchases</li>
+                      <li>Make on-time payments to improve credit score</li>
+                      <li>Reduce credit utilization below 50%</li>
+                      <li>Consider one-time payment for this purchase</li>
+                    </ul>
+                  </AlertDescription>
+                </Alert>
+
+                <div className="space-y-2">
+                  <Button
+                    className="w-full"
+                    onClick={() => {
+                      handleClose();
+                      navigate("/purchase", { state: { computer } });
+                    }}
+                  >
+                    Pay in Full Instead
+                  </Button>
+                  <Button variant="outline" className="w-full" onClick={handleClose}>
+                    Close
+                  </Button>
+                </div>
+              </div>
+            )}
+          </>
         )}
       </DialogContent>
     </Dialog>
